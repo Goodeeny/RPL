@@ -1,0 +1,1033 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Region Playlist Controller</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+            margin: 0;
+            padding: 8px;
+            background: #1e1e1e;
+            color: #eee;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            position: relative;
+        }
+
+        /* ========== ВЕРХНЯЯ ПАНЕЛЬ ========== */
+        .top-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 6px;
+            background: #2a2a2a;
+            padding: 8px 10px;
+            border-radius: 40px;
+            margin-bottom: 12px;
+            flex-shrink: 0;
+        }
+
+        .tab-buttons {
+            display: flex;
+            gap: 4px;
+        }
+
+        .tab-btn {
+            background: #3a3a3a;
+            border: none;
+            color: white;
+            font-size: 20px;
+            padding: 8px 12px;
+            border-radius: 30px;
+            cursor: pointer;
+            transition: 0.2s;
+            font-weight: bold;
+            line-height: 1;
+        }
+
+        .tab-btn.active {
+            background: #ffaa00;
+            color: #1e1e1e;
+        }
+
+        .playlist-selector {
+            flex: 2;
+            min-width: 0;
+        }
+
+        .playlist-selector select {
+            width: 100%;
+            background: #3a3a3a;
+            border: none;
+            color: white;
+            padding: 8px 8px;
+            border-radius: 30px;
+            font-size: 14px;
+            font-weight: 500;
+            text-align: center;
+            cursor: pointer;
+        }
+
+        .rehearsal-btn {
+            background: #3a3a3a;
+            border: none;
+            color: white;
+            font-size: 20px;
+            padding: 8px 12px;
+            border-radius: 30px;
+            cursor: pointer;
+            transition: 0.2s;
+            line-height: 1;
+        }
+
+        .rehearsal-btn.active {
+            background: #ffaa00;
+            color: #1e1e1e;
+        }
+
+        .script-toggle {
+            background: #3a3a3a;
+            border: none;
+            color: white;
+            font-size: 20px;
+            padding: 8px 12px;
+            border-radius: 30px;
+            cursor: pointer;
+            transition: 0.2s;
+            line-height: 1;
+        }
+
+        .script-toggle.on {
+            background: #2c6e2c;
+            color: #aaffaa;
+        }
+
+        .script-toggle.off {
+            background: #8b3a3a;
+            color: #ffaaaa;
+        }
+
+        /* ========== ТРАНСПОРТ ========== */
+        .transport-panel {
+            background: #2a2a2a;
+            border-radius: 60px;
+            padding: 12px 16px;
+            margin-bottom: 12px;
+            flex-shrink: 0;
+        }
+
+        .player-controls {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .transport-btn {
+            background: #3a3a3a;
+            border: none;
+            color: white;
+            border-radius: 60px;
+            font-size: 24px;
+            padding: 0;
+            cursor: pointer;
+            transition: 0.1s;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            aspect-ratio: 1 / 1;
+            width: 56px;
+            height: 56px;
+        }
+
+        .play-btn {
+            width: 112px;
+            height: 84px;
+            background: #4c8b4c;
+            font-size: 36px;
+        }
+
+        @keyframes blink-green {
+            0% { background-color: #3a3a3a; }
+            50% { background-color: #2c6e2c; }
+            100% { background-color: #3a3a3a; }
+        }
+        @keyframes blink-yellow {
+            0% { background-color: #3a3a3a; }
+            50% { background-color: #b8860b; }
+            100% { background-color: #3a3a3a; }
+        }
+        @keyframes blink-red {
+            0% { background-color: #3a3a3a; }
+            50% { background-color: #8b3a3a; }
+            100% { background-color: #3a3a3a; }
+        }
+        .transport-btn.blink-green { animation: blink-green 1s infinite; }
+        .transport-btn.blink-yellow { animation: blink-yellow 1s infinite; }
+        .transport-btn.blink-red { animation: blink-red 1s infinite; }
+
+        /* ========== ПРОГРЕСС-БАР ========== */
+        .progress-section {
+            background: #2a2a2a;
+            border-radius: 30px;
+            padding: 8px 16px;
+            margin-bottom: 12px;
+            flex-shrink: 0;
+        }
+
+        .progress-container {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .progress-bar-bg {
+            flex: 1;
+            height: 8px;
+            background: #444;
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
+        .progress-bar-fill {
+            height: 100%;
+            width: 0%;
+            background: #ffaa00;
+            border-radius: 10px;
+            transition: width 0.1s linear;
+        }
+
+        .time-display {
+            font-size: 16px;
+            font-weight: 500;
+            font-variant-numeric: tabular-nums;
+            color: #ffaa00;
+            min-width: 85px;
+            text-align: right;
+        }
+
+        /* ========== ПЛЕЙЛИСТ (проигрыватель) ========== */
+        .playlist-scroll {
+            flex: 1;
+            overflow-y: auto;
+            background: #2a2a2a;
+            border-radius: 20px;
+            padding: 10px;
+            margin-top: 4px;
+        }
+
+        .playlist-container ul {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+
+        .playlist-container li {
+            background: #3a3a3a;
+            margin-bottom: 6px;
+            padding: 12px 12px;
+            border-radius: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            cursor: pointer;
+            transition: 0.1s;
+            font-size: 15px;
+        }
+
+        .playlist-container li.current-region {
+            background: #1f6d1f;
+            font-weight: bold;
+            font-size: 1.1em;
+            border-left: 4px solid #ffaa00;
+        }
+
+        .playlist-container li.next-region {
+            background: #2c4f6e;
+            font-size: 1.05em;
+            border-left: 4px solid #88ccff;
+        }
+
+        .playlist-container li.current-region.blink-end {
+            animation: blink-current-end 0.8s infinite;
+        }
+        @keyframes blink-current-end {
+            0% { background-color: #1f6d1f; }
+            50% { background-color: #cc5500; }
+            100% { background-color: #1f6d1f; }
+        }
+
+        .region-duration {
+            color: #aaa;
+            font-size: 0.8em;
+            margin-left: 8px;
+        }
+
+        .auto-advance {
+            font-size: 1.2em;
+            margin-left: 8px;
+        }
+        .auto-advance.on { color: #0f0; }
+        .auto-advance.off { color: #f66; }
+
+        /* ========== РЕДАКТОР ========== */
+        #tab-edit {
+            background: #2a2a2a;
+            border-radius: 20px;
+            padding: 12px;
+            overflow: auto;
+            flex: 1;
+        }
+
+        .edit-toolbar {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 16px;
+            align-items: center;
+        }
+        .edit-toolbar select {
+            flex: 2;
+            background: #3a3a3a;
+            border: none;
+            color: white;
+            padding: 10px;
+            border-radius: 30px;
+            font-size: 14px;
+        }
+        .edit-toolbar .button {
+            background: #555;
+            border: none;
+            color: white;
+            padding: 8px 12px;
+            border-radius: 30px;
+            font-size: 20px;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .edit-toolbar .save-btn {
+            flex: 2;
+            background: #2c6e2c;
+            font-size: 16px;
+            gap: 6px;
+        }
+
+        .two-columns {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+        .column {
+            flex: 1;
+            min-width: 200px;
+            background: #333;
+            border-radius: 16px;
+            padding: 10px;
+        }
+        .column h4 {
+            margin: 0 0 8px 0;
+            color: #ffaa00;
+        }
+        .region-list, .playlist-items {
+            max-height: 400px;
+            overflow-y: auto;
+        }
+        .region-item, .playlist-item-edit {
+            background: #444;
+            margin-bottom: 6px;
+            padding: 8px;
+            border-radius: 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .region-name {
+            flex: 1;
+            font-size: 14px;
+        }
+        .region-id {
+            color: #aaa;
+            margin-right: 6px;
+        }
+        .playlist-item-edit .item-controls {
+            display: flex;
+            gap: 5px;
+        }
+        .move-controls button {
+            background: #666;
+            border: none;
+            color: white;
+            padding: 4px 8px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+        .auto-advance-toggle {
+            cursor: pointer;
+            font-size: 1.2em;
+        }
+        .delete-item {
+            background: #8b3a3a;
+            border: none;
+            border-radius: 20px;
+            padding: 4px 8px;
+            cursor: pointer;
+            color: white;
+        }
+        .add-btn {
+            background: #2c6e2c;
+            border: none;
+            border-radius: 20px;
+            padding: 4px 10px;
+            cursor: pointer;
+            color: white;
+        }
+        .broken {
+            opacity: 0.6;
+            background: #5a3a2a;
+        }
+        .marker-buttons {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-top: 8px;
+        }
+        .marker-button {
+            background: #444;
+            border: 1px solid #ffaa00;
+            border-radius: 20px;
+            padding: 4px 12px;
+            font-size: 12px;
+            cursor: pointer;
+        }
+
+        /* Вкладки: скрываем неактивные */
+        .tab-content {
+            display: none !important;
+            flex: 1;
+            flex-direction: column;
+            overflow: hidden;
+        }
+        .tab-content.active {
+            display: flex !important;
+        }
+    </style>
+    <script src="main.js"></script>
+</head>
+<body>
+
+    <!-- Верхняя панель -->
+    <div class="top-bar">
+        <div class="tab-buttons">
+            <button class="tab-btn active" data-tab="player">🎧</button>
+            <button class="tab-btn" data-tab="edit">✏️</button>
+        </div>
+        <div class="playlist-selector">
+            <select id="player-playlist-select"></select>
+        </div>
+        <button id="rehearsal-btn" class="rehearsal-btn" title="Репетиция">🎭</button>
+        <button id="script-toggle" class="script-toggle" title="Скрипт">⚙️</button>
+    </div>
+
+    <!-- Вкладка ПЛЕЕР -->
+    <div id="tab-player" class="tab-content active">
+        <div class="transport-panel">
+            <div class="player-controls">
+                <button id="prev-btn" class="transport-btn" onclick="sendCommand('PREV')">⏮</button>
+                <button id="play-btn" class="transport-btn play-btn" onclick="togglePlayStop()">▶</button>
+                <button id="pause-btn" class="transport-btn" onclick="togglePauseResume()">⏸</button>
+                <button id="stop-btn" class="transport-btn" onclick="sendCommand('STOP')">⏹</button>
+                <button id="next-btn" class="transport-btn" onclick="sendCommand('NEXT')">⏭</button>
+            </div>
+        </div>
+
+        <div class="progress-section">
+            <div class="progress-container">
+                <div class="progress-bar-bg">
+                    <div class="progress-bar-fill" id="progress-bar-fill"></div>
+                </div>
+                <div class="time-display" id="current-time-display">0:00</div>
+            </div>
+            <div id="marker-buttons" class="marker-buttons"></div>
+        </div>
+
+        <div class="playlist-scroll">
+            <div class="playlist-container">
+                <div style="display: flex; justify-content: space-between; margin-bottom: 8px;">
+                    <strong>📋 Плейлист</strong>
+                    <span id="playlist-total" style="font-size: 12px;">0:00</span>
+                </div>
+                <div id="player-playlist-view"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Вкладка РЕДАКТОР -->
+    <div id="tab-edit" class="tab-content">
+        <div class="edit-toolbar">
+            <select id="edit-playlist-select"></select>
+            <button class="button" id="create-playlist-btn" title="Создать плейлист">➕</button>
+            <button class="button" id="delete-playlist-btn" title="Удалить выбранный плейлист">🗑️</button>
+            <button class="button save-btn" id="save-project-btn" title="Сохранить проект">💾 Сохранить</button>
+        </div>
+
+        <div class="two-columns">
+            <div class="column">
+                <h4>📌 Регионы проекта</h4>
+                <div class="region-list" id="region-list-edit"></div>
+            </div>
+            <div class="column">
+                <h4>📝 Элементы плейлиста</h4>
+                <div class="playlist-items" id="playlist-items-editor"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Блокировка обновления страницы
+        window.addEventListener('keydown', function(e) {
+            if (e.key === 'F5' || (e.ctrlKey && e.key === 'r') || (e.metaKey && e.key === 'r')) {
+                e.preventDefault();
+                return false;
+            }
+        });
+
+        const SCRIPT_ACTION_ID = "_RS022e353626065a37f2570d08ceea1dba3499a393";
+        let regions = [], markers = [], playlists = [];
+        let currentPlaylistId = null;       // для проигрывателя
+        let editPlaylistId = null;           // для редактора
+        let expectedPlaylistCount = 0;
+        let statusUpdateInterval = null;
+        let rpl_run = false, rpl_run_initialized = false;
+        let rehearsalMode = false;
+
+        window.onload = function() {
+            wwr_start();
+            loadRegions();
+            loadAllPlaylists();
+            statusUpdateInterval = setInterval(requestPlaybackStatus, 300);
+            wwr_req("GET/EXTSTATE/REGIONPLAYLISTS/rpl_run");
+            wwr_req("GET/EXTSTATE/REGIONPLAYLISTS/rehearsal");
+            wwr_req("MARKER");
+            document.addEventListener('keydown', handleKeyDown);
+            initUI();
+        };
+
+        function initUI() {
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+            });
+            const rehearsalBtn = document.getElementById('rehearsal-btn');
+            rehearsalBtn.addEventListener('click', () => {
+                rehearsalMode = !rehearsalMode;
+                rehearsalBtn.classList.toggle('active', rehearsalMode);
+                wwr_req(`SET/EXTSTATE/REGIONPLAYLISTS/rehearsal/${rehearsalMode ? '1' : '0'}`);
+            });
+            document.getElementById('script-toggle').addEventListener('click', toggleScript);
+            document.getElementById('create-playlist-btn').addEventListener('click', () => createPlaylist());
+            document.getElementById('delete-playlist-btn').addEventListener('click', () => {
+                if (editPlaylistId) deletePlaylist(editPlaylistId);
+                else alert('Выберите плейлист для удаления');
+            });
+            document.getElementById('save-project-btn').addEventListener('click', () => saveProject());
+            const editSelect = document.getElementById('edit-playlist-select');
+            editSelect.addEventListener('change', () => {
+                const id = parseInt(editSelect.value);
+                if (!isNaN(id)) setEditPlaylist(id);
+            });
+            updateScriptButton();
+        }
+
+        function switchTab(tabName) {
+            document.querySelectorAll('.tab-content').forEach(tc => tc.classList.remove('active'));
+            document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+            document.getElementById(`tab-${tabName}`).classList.add('active');
+            document.querySelector(`.tab-btn[data-tab="${tabName}"]`).classList.add('active');
+            if (tabName === 'player') {
+                updatePlayerPlaylistSelect();
+                renderPlayerView();
+                updatePlayerInfo();
+            } else {
+                renderEditPlaylistSelect();
+                renderRegionListEdit();
+                renderPlaylistEditor();
+            }
+        }
+
+        function updateScriptButton() {
+            const btn = document.getElementById('script-toggle');
+            if (!btn) return;
+            if (rpl_run) {
+                btn.textContent = '🔛';
+                btn.classList.add('on');
+                btn.classList.remove('off');
+            } else {
+                btn.textContent = '🔴';
+                btn.classList.add('off');
+                btn.classList.remove('on');
+            }
+        }
+
+        function toggleScript() {
+            if (!rpl_run_initialized) {
+                wwr_req(SCRIPT_ACTION_ID);
+                setTimeout(() => wwr_req("GET/EXTSTATE/REGIONPLAYLISTS/rpl_run"), 500);
+                return;
+            }
+            const newState = rpl_run ? 0 : 1;
+            wwr_req(`SET/EXTSTATE/REGIONPLAYLISTS/rpl_run/${newState}`);
+            rpl_run = !rpl_run;
+            updateScriptButton();
+        }
+
+        // --------------------- ОСНОВНЫЕ ФУНКЦИИ ---------------------
+        function sendCommand(command, param) {
+            if (!currentPlaylistId && command !== 'STOP' && command !== 'PAUSE' && command !== 'PLAY') {
+                alert('Сначала выберите плейлист');
+                return;
+            }
+            switch(command) {
+                case 'PLAY': wwr_req(`SET/EXTSTATE/REGIONPLAYLISTS/PLAY/${currentPlaylistId}`); break;
+                case 'PAUSE': wwr_req("SET/EXTSTATE/REGIONPLAYLISTS/PAUSE/1"); break;
+                case 'STOP': wwr_req("SET/EXTSTATE/REGIONPLAYLISTS/STOP/1"); break;
+                case 'PREV': wwr_req("SET/EXTSTATE/REGIONPLAYLISTS/PREV/1"); break;
+                case 'NEXT': wwr_req("SET/EXTSTATE/REGIONPLAYLISTS/NEXT/1"); break;
+                case 'JUMP_TO': wwr_req(`SET/EXTSTATE/REGIONPLAYLISTS/JUMP_TO/${param}`); break;
+                case 'SELECT_PLAYLIST': wwr_req(`SET/EXTSTATE/REGIONPLAYLISTS/SELECT_PLAYLIST/${param}`); break;
+            }
+        }
+
+        function requestPlaybackStatus() {
+            wwr_req("GET/EXTSTATE/REGIONPLAYLISTS/CURRENT_REGION_INDEX");
+            wwr_req("GET/EXTSTATE/REGIONPLAYLISTS/CURRENT_REGION_ID");
+            wwr_req("GET/EXTSTATE/REGIONPLAYLISTS/CURRENT_PLAYLIST_ID");
+            wwr_req("GET/EXTSTATE/REGIONPLAYLISTS/rpl_run");
+            wwr_req("GET/EXTSTATE/REGIONPLAYLISTS/rehearsal");
+            wwr_req("TRANSPORT");
+        }
+
+        function loadRegions() { wwr_req("REGION"); }
+        function loadAllPlaylists() { wwr_req("GET/PROJEXTSTATE/REGIONPLAYLISTS/PLAYLIST_COUNT"); }
+
+        function saveAllPlaylists() {
+            wwr_req(`SET/PROJEXTSTATE/REGIONPLAYLISTS/PLAYLIST_COUNT/${playlists.length}`);
+            playlists.forEach((pl, idx) => {
+                const itemsStr = pl.items.map(item => `${item.regionId}|${item.autoAdvance?1:0}`).join(',');
+                wwr_req(`SET/PROJEXTSTATE/REGIONPLAYLISTS/PLAYLIST_${idx+1}/${encodeURIComponent(pl.name+','+itemsStr)}`);
+            });
+            if (currentPlaylistId) wwr_req(`SET/PROJEXTSTATE/REGIONPLAYLISTS/CURRENT_PLAYLIST_ID/${currentPlaylistId}`);
+            wwr_req(40026);
+            wwr_req("SET/EXTSTATE/REGIONPLAYLISTS/PLAYLISTS_CHANGED/1");
+        }
+
+        function parsePlaylistString(str) {
+            let c = str.indexOf(',');
+            if(c==-1) return {name:str, items:[]};
+            let name=str.slice(0,c);
+            let itemsPart=str.slice(c+1);
+            let items=[];
+            itemsPart.split(',').forEach(p=>{
+                let [rid,flag]=p.split('|');
+                if(rid) items.push({regionId:parseInt(rid), autoAdvance:flag==='1', _broken:false});
+            });
+            return {name, items};
+        }
+
+        function validateAllPlaylistItems() {
+            playlists.forEach(pl=>{
+                pl.items.forEach(i=>{
+                    i._broken = !regions.find(r=>r.id===i.regionId);
+                });
+            });
+            renderPlaylistEditor();
+            renderPlayerView();
+            updatePlayerInfo();
+        }
+
+        function formatTime(sec){
+            if(isNaN(sec))return '0:00';
+            let m=Math.floor(sec/60);
+            let s=Math.floor(sec%60);
+            return `${m}:${s.toString().padStart(2,'0')}`;
+        }
+
+        function getRegionDuration(rid){
+            let r=regions.find(r=>r.id===rid);
+            return r?r.end-r.start:0;
+        }
+
+        function getPlaylistTotalDuration(pl){
+            return pl.items.reduce((s,i)=>s+(i._broken?0:getRegionDuration(i.regionId)),0);
+        }
+
+        // --- ПРОИГРЫВАТЕЛЬ ---
+        function renderPlayerView() {
+            const container = document.getElementById('player-playlist-view');
+            if (!container) return;
+            if (!currentPlaylistId) { container.innerHTML = '<p>Нет плейлиста</p>'; return; }
+            const pl = playlists.find(p => p.id === currentPlaylistId);
+            if (!pl) return;
+            const ul = document.createElement('ul');
+            pl.items.forEach(item => {
+                const region = regions.find(r => r.id === item.regionId);
+                const name = region ? region.name : `ID ${item.regionId}`;
+                const dur = region ? formatTime(region.end - region.start) : '??';
+                const li = document.createElement('li');
+                li.className = 'playlist-element';
+                if (item._broken) li.classList.add('broken');
+                li.setAttribute('data-region-id', item.regionId);
+                li.innerHTML = `<span>${escapeHtml(name)} <span class="region-duration">[${dur}]</span></span>
+                                <span class="auto-advance ${item.autoAdvance ? 'on' : 'off'}">${item.autoAdvance ? '⏩' : '⏹'}</span>`;
+                li.onclick = (function(plId, regionId, idx) {
+                    return function() { onPlaylistItemClick(plId, idx, regionId); };
+                })(pl.id, item.regionId, pl.items.findIndex(i=>i.regionId===item.regionId));
+                ul.appendChild(li);
+            });
+            container.innerHTML = '';
+            container.appendChild(ul);
+            updatePlaylistHighlights();
+        }
+
+        function updatePlaylistHighlights() {
+            const container = document.getElementById('player-playlist-view');
+            if (!container || !currentPlaylistId) return;
+            const items = container.querySelectorAll('li.playlist-element');
+            items.forEach(li => {
+                li.classList.remove('current-region', 'next-region', 'blink-end');
+            });
+            if (!window.currentRegionId) return;
+            const pl = playlists.find(p => p.id === currentPlaylistId);
+            if (!pl) return;
+            const currentIdx = pl.items.findIndex(i => i.regionId === window.currentRegionId);
+            if (currentIdx === -1) return;
+
+            // Всегда подсвечиваем текущий регион
+            const currentLi = container.querySelector(`li.playlist-element[data-region-id="${window.currentRegionId}"]`);
+            if (currentLi) {
+                currentLi.classList.add('current-region');
+                if (window.playstate === 1) {
+                    const region = regions.find(r => r.id === window.currentRegionId);
+                    if (region && window.lastPosition !== undefined) {
+                        const remaining = region.end - window.lastPosition;
+                        if (remaining <= 5.0 && remaining > 0) {
+                            currentLi.classList.add('blink-end');
+                        }
+                    }
+                }
+            }
+
+            // Следующий трек (только при воспроизведении)
+            if (window.playstate === 1 && currentIdx + 1 < pl.items.length && !pl.items[currentIdx+1]._broken) {
+                const nextId = pl.items[currentIdx+1].regionId;
+                const nextLi = container.querySelector(`li.playlist-element[data-region-id="${nextId}"]`);
+                if (nextLi) {
+                    nextLi.classList.add('next-region');
+                    nextLi.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+                }
+            }
+        }
+
+        function updatePlayerInfo() {
+            const progressFill = document.getElementById('progress-bar-fill');
+            const timeDisplay = document.getElementById('current-time-display');
+            const totalSpan = document.getElementById('playlist-total');
+            if (!progressFill) return;
+            if (!currentPlaylistId || !window.currentRegionId) {
+                progressFill.style.width = '0%';
+                if(timeDisplay) timeDisplay.textContent = '0:00';
+                return;
+            }
+            const pl = playlists.find(p => p.id === currentPlaylistId);
+            if (!pl) return;
+            const region = regions.find(r => r.id === window.currentRegionId);
+            if (!region) return;
+            const totalDur = getPlaylistTotalDuration(pl);
+            if(totalSpan) totalSpan.textContent = formatTime(totalDur);
+            let percent = 0;
+            let currentPosSec = 0;
+            if (window.playstate === 1 && window.lastPosition !== undefined) {
+                let pos = window.lastPosition;
+                if (pos >= region.start && pos <= region.end) {
+                    percent = ((pos - region.start) / (region.end - region.start)) * 100;
+                    currentPosSec = pos - region.start;
+                } else if (pos < region.start) {
+                    percent = 0;
+                    currentPosSec = 0;
+                } else {
+                    percent = 100;
+                    currentPosSec = region.end - region.start;
+                }
+            } else {
+                percent = 0;
+                currentPosSec = 0;
+            }
+            progressFill.style.width = Math.min(100, Math.max(0, percent)) + '%';
+            if (timeDisplay) timeDisplay.textContent = formatTime(currentPosSec) + ' / ' + formatTime(region.end - region.start);
+            updatePlaylistHighlights();
+        }
+
+        function onPlaylistItemClick(plId, idx, regionId) {
+            const pl = playlists.find(p => p.id === plId);
+            if (!pl || !pl.items[idx] || pl.items[idx]._broken) return;
+
+            const isCurrent = (window.currentRegionId === regionId);
+            if (!isCurrent) {
+                // Другой регион: останавливаем, перемещаемся
+                if (window.playstate === 1) sendCommand('STOP');
+                sendCommand('JUMP_TO', regionId);
+            } else {
+                // Текущий регион: пауза/воспроизведение
+                if (window.playstate === 1) sendCommand('PAUSE');
+                else sendCommand('PLAY');
+            }
+        }
+
+        // --- РЕДАКТОР ---
+        function renderEditPlaylistSelect() {
+            const sel = document.getElementById('edit-playlist-select');
+            if (!sel) return;
+            sel.innerHTML = '';
+            playlists.forEach(pl => {
+                const opt = document.createElement('option');
+                opt.value = pl.id;
+                opt.textContent = pl.name;
+                if (pl.id === editPlaylistId) opt.selected = true;
+                sel.appendChild(opt);
+            });
+            if (!editPlaylistId && playlists.length) setEditPlaylist(playlists[0].id);
+        }
+
+        function setEditPlaylist(id) {
+            editPlaylistId = id;
+            renderEditPlaylistSelect();
+            renderPlaylistEditor();
+        }
+
+        function renderRegionListEdit() {
+            const container = document.getElementById('region-list-edit');
+            if (!container) return;
+            container.innerHTML = '';
+            regions.forEach(r => {
+                const dur = formatTime(r.end - r.start);
+                const div = document.createElement('div');
+                div.className = 'region-item';
+                div.innerHTML = `<span><span class="region-id">#${r.id}</span><span class="region-name">${escapeHtml(r.name)} [${dur}]</span></span>
+                                 <button class="add-btn" onclick="addToEditPlaylist(${r.id})">➕</button>`;
+                container.appendChild(div);
+            });
+        }
+
+        function addToEditPlaylist(regionId) {
+            if (!editPlaylistId) return alert('Сначала выберите плейлист для редактирования');
+            const pl = playlists.find(p => p.id === editPlaylistId);
+            if (!pl) return;
+            if (pl.items.some(i => i.regionId === regionId)) {
+                alert('Регион уже есть в плейлисте');
+                return;
+            }
+            pl.items.push({ regionId, autoAdvance: true, _broken: false });
+            saveAllPlaylists();
+            renderPlaylistEditor();
+            renderPlayerView();
+        }
+
+        function renderPlaylistEditor() {
+            const container = document.getElementById('playlist-items-editor');
+            if (!container) return;
+            if (!editPlaylistId) {
+                container.innerHTML = '<p>Выберите плейлист</p>';
+                return;
+            }
+            const pl = playlists.find(p => p.id === editPlaylistId);
+            if (!pl) return;
+            const ul = document.createElement('ul');
+            ul.style.listStyle = 'none';
+            ul.style.padding = '0';
+            pl.items.forEach((item, idx) => {
+                const region = regions.find(r => r.id === item.regionId);
+                const name = region ? region.name : `ID ${item.regionId} (не найден)`;
+                const dur = region ? formatTime(region.end - region.start) : '??';
+                const li = document.createElement('li');
+                li.className = 'playlist-item-edit' + (item._broken ? ' broken' : '');
+                li.innerHTML = `
+                    <div style="flex:1">
+                        <strong>${escapeHtml(name)}</strong> <span class="region-duration">[${dur}]</span>
+                    </div>
+                    <div class="item-controls">
+                        <div class="move-controls">
+                            <button onclick="movePlaylistItemUp(${editPlaylistId}, ${idx})">↑</button>
+                            <button onclick="movePlaylistItemDown(${editPlaylistId}, ${idx})">↓</button>
+                        </div>
+                        <span class="auto-advance-toggle ${item.autoAdvance ? 'on' : 'off'}" onclick="toggleAutoAdvance(${editPlaylistId}, ${idx})">${item.autoAdvance ? '⏩' : '⏹'}</span>
+                        <button class="delete-item" onclick="removePlaylistItem(${editPlaylistId}, ${idx})">✖</button>
+                    </div>
+                `;
+                ul.appendChild(li);
+            });
+            container.innerHTML = '';
+            container.appendChild(ul);
+        }
+
+        function movePlaylistItemUp(plId, idx) {
+            if(idx<=0) return;
+            const pl = playlists.find(p=>p.id===plId);
+            if(pl){
+                [pl.items[idx-1], pl.items[idx]] = [pl.items[idx], pl.items[idx-1]];
+                saveAllPlaylists();
+                renderPlaylistEditor();
+                renderPlayerView();
+            }
+        }
+        function movePlaylistItemDown(plId, idx) {
+            const pl = playlists.find(p=>p.id===plId);
+            if(pl && idx<pl.items.length-1){
+                [pl.items[idx], pl.items[idx+1]] = [pl.items[idx+1], pl.items[idx]];
+                saveAllPlaylists();
+                renderPlaylistEditor();
+                renderPlayerView();
+            }
+        }
+        function toggleAutoAdvance(plId, idx) {
+            const pl = playlists.find(p=>p.id===plId);
+            if(pl && pl.items[idx]){
+                pl.items[idx].autoAdvance = !pl.items[idx].autoAdvance;
+                saveAllPlaylists();
+                renderPlaylistEditor();
+                renderPlayerView();
+            }
+        }
+        function removePlaylistItem(plId, idx) {
+            const pl = playlists.find(p=>p.id===plId);
+            if(pl){
+                pl.items.splice(idx,1);
+                saveAllPlaylists();
+                renderPlaylistEditor();
+                renderPlayerView();
+            }
+        }
+
+        function createPlaylist() {
+            let name = prompt('Название нового плейлиста');
+            if (!name) return;
+            const newId = playlists.length + 1;
+            playlists.push({ id: newId, name, items: [] });
+            saveAllPlaylists();
+            renderEditPlaylistSelect();
+            setEditPlaylist(newId);
+            updatePlayerPlaylistSelect();
+            if (playlists.length === 1) setCurrentPlaylist(newId);
+        }
+
+        function deletePlaylist(id) {
+            if (!confirm('Удалить плейлист?')) return;
+            const idx = playlists.findIndex(p => p.id === id);
+            if (idx === -1) return;
+            playlists.splice(idx, 1);
+            playlists.forEach((p, i) => p.id = i + 1);
+            if (currentPlaylistId === id) currentPlaylistId = playlists[0]?.id || null;
+            if (editPlaylistId === id) editPlaylistId = playlists[0]?.id || null;
+            saveAllPlaylists();
+            renderEditPlaylistSelect();
+            updatePlayerPlaylistSelect();
+            renderPlayerView();
+            renderPlaylistEditor();
+        }
+
+        function setCurrentPlaylist(id) {
+            currentPlaylistId = id;
+            wwr_req(`SET/EXTSTATE/REGIONPLAYLISTS/SELECT_PLAYLIST/${id}`);
+            updatePlayerPlaylistSelect();
+            renderPlayerView();
+            updatePlayerInfo();
+        }
+
+        function updatePlayerPlaylistSelect() {
+            const sel = document.getElementById('player-playlist-select');
+            if (!sel) return;
+            sel.innerHTML = '';
+            playlists.forEach(pl => {
+                const opt = document.createElement('option');
+                opt.value = pl.id;
+                opt.textContent = pl.name;
+                if (pl.id === currentPlaylistId) opt.selected = true;
+                sel.appendChild(opt);
+            });
+            sel.onchange = () => setCurrentPlaylist(parseInt(sel.value));
+        }
+
+        function togglePlayStop() { if(window.playstate===1) sendCommand('STOP'); else sendCommand('PLAY'); }
+        function togglePauseResume() { if(window.playstate===1) sendCommand('PAUSE'); else sendCommand('PLAY'); }
+        function handleKeyDown(e) { if(e.code==='Space'){ e.preventDefault(); togglePlayStop();} else if(e.key==='Enter'){ e.preventDefault(); togglePauseResume();}}
+        function jumpToMarker(pos) { wwr_req(`SET/EXTSTATE/REGIONPLAYLISTS/SEEK_TO/${pos}`); }
+        function saveProject() { wwr_req(40026); alert('Проект сохранён'); }
+
+        function escapeHtml(s) { return String(s).replace(/[&<>]/g, function(m){if(m==='&') return '&amp;'; if(m==='<') return '&lt;'; if(m==='>') return '&gt;'; return m;}); }
+
+        // Обработка ответов REAPER
+        window.wwr_onreply = function(results) {
+            const lines = results.split('\n');
+            for(let line of lines) {
+                let parts = line.split('\t');
+                let cmd = parts[0];
+                if(cmd === 'REGION') { if(parts.length>=6) regions.push({id:parseInt(parts[2]), name:parts[1], start:parseFloat(parts[3]), end:parseFloat(parts[4]), color:parseInt(parts[5])}); }
+                else if(cmd === 'REGION_LIST_END') { regions.sort((a,b)=>a.id-b.id); renderRegionListEdit(); validateAllPlaylistItems(); }
+                else if(cmd === 'MARKER') { if(parts.length>=4) markers.push({id:parseInt(parts[2]), name:parts[1], pos:parseFloat(parts[3])}); }
+                else if(cmd === 'MARKER_LIST_END') updatePlayerInfo();
+                else if(cmd === 'PROJEXTSTATE') {
+                    let sect=parts[1], key=parts[2], val=decodeURIComponent(parts[3]||'');
+                    if(sect==='REGIONPLAYLISTS') {
+                        if(key==='PLAYLIST_COUNT') { expectedPlaylistCount=parseInt(val)||0; playlists=[]; for(let i=1;i<=expectedPlaylistCount;i++) wwr_req(`GET/PROJEXTSTATE/REGIONPLAYLISTS/PLAYLIST_${i}`);}
+                        else if(key.startsWith('PLAYLIST_')) { let num=parseInt(key.slice(9)); let {name,items}=parsePlaylistString(val); playlists[num-1]={id:num,name,items}; if(playlists.length===expectedPlaylistCount && playlists.every(p=>p)) { validateAllPlaylistItems(); renderEditPlaylistSelect(); renderPlaylistEditor(); updatePlayerPlaylistSelect(); renderPlayerView(); wwr_req('GET/PROJEXTSTATE/REGIONPLAYLISTS/CURRENT_PLAYLIST_ID');}}
+                        else if(key==='CURRENT_PLAYLIST_ID') { let sid=parseInt(val); if(sid && playlists[sid-1]) currentPlaylistId=sid; else if(playlists.length) currentPlaylistId=playlists[0].id; updatePlayerPlaylistSelect();}
+                    }
+                }
+                else if(cmd === 'EXTSTATE') {
+                    let sect=parts[1], key=parts[2], val=parts[3];
+                    if(sect==='REGIONPLAYLISTS') {
+                        if(key==='CURRENT_REGION_INDEX') window.currentRegionIndex=parseInt(val)||-1;
+                        else if(key==='CURRENT_REGION_ID') { window.currentRegionId=parseInt(val)||0; updatePlayerInfo(); renderPlayerView(); renderPlaylistEditor();}
+                        else if(key==='CURRENT_PLAYLIST_ID') { let id=parseInt(val); if(id && playlists[id-1]) { currentPlaylistId=id; updatePlayerPlaylistSelect(); renderPlayerView();}}
+                        else if(key==='rpl_run') { let newState = val==='1'; if(newState!==rpl_run){ rpl_run=newState; updateScriptButton();} if(!rpl_run_initialized){ rpl_run_initialized=true; if(!newState) wwr_req('SET/EXTSTATE/REGIONPLAYLISTS/rpl_run/1');}}
+                        else if(key==='rehearsal') { rehearsalMode = val==='1'; let btn = document.getElementById('rehearsal-btn'); if(btn) btn.classList.toggle('active', rehearsalMode); updatePlayerInfo();}
+                    }
+                }
+                else if(cmd === 'TRANSPORT') { if(parts.length>=3){ window.lastPosition=parseFloat(parts[2]); window.playstate=parseInt(parts[1]); updatePlayerInfo(); updateTransportButtons();} }
+            }
+        };
+
+        function updateTransportButtons() {
+            const prevBtn = document.getElementById('prev-btn');
+            const nextBtn = document.getElementById('next-btn');
+            const playBtn = document.getElementById('play-btn');
+            const pauseBtn = document.getElementById('pause-btn');
+            const stopBtn = document.getElementById('stop-btn');
+            if (!prevBtn) return;
+            playBtn.classList.remove('blink-green', 'blink-yellow', 'blink-red');
+            pauseBtn.classList.remove('blink-green', 'blink-yellow', 'blink-red');
+            stopBtn.classList.remove('blink-green', 'blink-yellow', 'blink-red');
+            if (window.playstate === 1) playBtn.classList.add('blink-green');
+            else if (window.playstate === 2) pauseBtn.classList.add('blink-yellow');
+            else stopBtn.classList.add('blink-red');
+            if (!currentPlaylistId) { prevBtn.disabled = true; nextBtn.disabled = true; return; }
+            const pl = playlists.find(p => p.id === currentPlaylistId);
+            if (pl) {
+                const idx = pl.items.findIndex(i => i.regionId === window.currentRegionId);
+                prevBtn.disabled = (idx <= 0);
+                nextBtn.disabled = (idx >= pl.items.length - 1);
+            } else {
+                prevBtn.disabled = true; nextBtn.disabled = true;
+            }
+        }
+    </script>
+</body>
+</html>
