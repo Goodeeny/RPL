@@ -1,0 +1,1232 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Region Playlist Player</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+            margin: 0;
+            padding: 0;
+        }
+        body {
+            font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+            margin: 0;
+            padding: 8px;
+            background: #1e1e1e;
+            color: #eee;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            -webkit-font-smoothing: antialiased;
+        }
+        
+        .top-bar {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: #2a2a2a;
+            padding: 8px 12px;
+            border-radius: 40px;
+            margin-bottom: 12px;
+            flex-shrink: 0;
+            min-height: 44px;
+        }
+        .playlist-selector {
+            flex: 1;
+            min-width: 0;
+        }
+        .playlist-selector select {
+            width: 100%;
+            background: #3a3a3a;
+            border: none;
+            color: white;
+            padding: 8px 12px;
+            border-radius: 30px;
+            font-size: 14px;
+            font-weight: 500;
+            text-align: center;
+            cursor: pointer;
+            -webkit-appearance: none;
+            appearance: none;
+            touch-action: manipulation;
+            min-height: 44px;
+        }
+        .playlist-selector select:focus {
+            outline: 2px solid #ffaa00;
+            outline-offset: 2px;
+        }
+        .playlist-selector select option {
+            background: #2a2a2a;
+            color: #eee;
+        }
+        
+        .script-toggle {
+            background: #3a3a3a;
+            border: none;
+            color: white;
+            font-size: 20px;
+            padding: 8px 12px;
+            border-radius: 30px;
+            cursor: pointer;
+            transition: 0.2s;
+            line-height: 1;
+            touch-action: manipulation;
+            user-select: none;
+            min-width: 44px;
+            min-height: 44px;
+            flex-shrink: 0;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .script-toggle svg {
+            width: 20px;
+            height: 20px;
+            fill: currentColor;
+        }
+        .script-toggle.on {
+            background: #2c6e2c;
+            color: #aaffaa;
+        }
+        .script-toggle.off {
+            background: #8b3a3a;
+            color: #ffaaaa;
+        }
+        
+        .status-bar {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            margin-left: 4px;
+            flex-shrink: 0;
+        }
+        .record-indicator {
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            background: #8b0000;
+            display: inline-block;
+            flex-shrink: 0;
+            box-shadow: 0 0 4px #ff0000;
+        }
+        .record-indicator.active {
+            background: #ff0000;
+            animation: blink-red 1s infinite;
+        }
+        .status-text {
+            font-size: 11px;
+            padding: 4px 8px;
+            border-radius: 20px;
+            background: #3a3a3a;
+            white-space: nowrap;
+            min-width: 55px;
+            text-align: center;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .status-text svg {
+            width: 14px;
+            height: 14px;
+            fill: currentColor;
+        }
+        .status-text.playing { background: #2c6e2c; color: #aaffaa; }
+        .status-text.paused { background: #b8860b; color: #ffcc88; }
+        .status-text.stopped { background: #8b3a3a; color: #ffaaaa; }
+        .status-text.recording { background: #8b0000; color: #ff8888; animation: blink-text 1s infinite; }
+        
+        @keyframes blink-text {
+            0% { opacity: 1; }
+            50% { opacity: 0.6; }
+            100% { opacity: 1; }
+        }
+        @keyframes blink-red {
+            0% { background-color: #3a3a3a; }
+            50% { background-color: #8b3a3a; }
+            100% { background-color: #3a3a3a; }
+        }
+        
+        .transport-panel {
+            background: #2a2a2a;
+            border-radius: 60px;
+            padding: 12px 16px;
+            margin-bottom: 12px;
+            flex-shrink: 0;
+        }
+        .player-controls {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        .transport-btn {
+            background: #3a3a3a;
+            border: none;
+            color: white;
+            border-radius: 60px;
+            font-size: 24px;
+            padding: 0;
+            cursor: pointer;
+            transition: 0.1s;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            aspect-ratio: 1 / 1;
+            width: 56px;
+            height: 56px;
+            touch-action: manipulation;
+            user-select: none;
+            -webkit-transform: translateZ(0);
+            transform: translateZ(0);
+        }
+        .transport-btn svg {
+            width: 55%;
+            height: 55%;
+            fill: currentColor;
+            display: block;
+            pointer-events: none;
+        }
+        .play-btn svg {
+            width: 50%;
+            height: 50%;
+        }
+        .play-btn {
+            width: 112px;
+            height: 84px;
+            background: #4c8b4c;
+            font-size: 36px;
+        }
+        .transport-btn.blink-green { animation: blink-green 1s infinite; }
+        .transport-btn.blink-yellow { animation: blink-yellow 1s infinite; }
+        .transport-btn.blink-red { animation: blink-red 1s infinite; }
+        .transport-btn.blink-record { animation: blink-record 1s infinite; }
+        
+        @keyframes blink-green {
+            0% { background-color: #3a3a3a; }
+            50% { background-color: #2c6e2c; }
+            100% { background-color: #3a3a3a; }
+        }
+        @keyframes blink-yellow {
+            0% { background-color: #3a3a3a; }
+            50% { background-color: #b8860b; }
+            100% { background-color: #3a3a3a; }
+        }
+        @keyframes blink-record {
+            0% { background-color: #3a3a3a; opacity: 1; }
+            50% { background-color: #8b0000; opacity: 0.7; }
+            100% { background-color: #3a3a3a; opacity: 1; }
+        }
+        
+        .progress-section {
+            background: #2a2a2a;
+            border-radius: 30px;
+            padding: 8px 16px;
+            margin-bottom: 12px;
+            flex-shrink: 0;
+        }
+        .progress-container {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .progress-bar-bg {
+            flex: 1;
+            height: 8px;
+            background: #444;
+            border-radius: 10px;
+            overflow: hidden;
+            min-height: 8px;
+            -webkit-transform: translateZ(0);
+            transform: translateZ(0);
+        }
+        .progress-bar-fill {
+            height: 100%;
+            width: 0%;
+            background: #ffaa00;
+            border-radius: 10px;
+            transition: width 0.1s linear;
+            -webkit-transform: translateZ(0);
+            transform: translateZ(0);
+        }
+        .time-display {
+            font-size: 15px;
+            font-weight: 500;
+            font-variant-numeric: tabular-nums;
+            color: #ffaa00;
+            min-width: 80px;
+            text-align: right;
+            flex-shrink: 0;
+        }
+        
+        .playlist-scroll {
+            flex: 1;
+            overflow-y: auto;
+            background: #2a2a2a;
+            border-radius: 20px;
+            padding: 10px;
+            margin-top: 4px;
+            -webkit-overflow-scrolling: touch;
+            -webkit-transform: translateZ(0);
+            transform: translateZ(0);
+        }
+        .playlist-container ul {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+        .playlist-container li {
+            background: #3a3a3a;
+            margin-bottom: 6px;
+            padding: 12px 14px;
+            border-radius: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            cursor: pointer;
+            font-size: 15px;
+            touch-action: manipulation;
+            user-select: none;
+            -webkit-transform: translateZ(0);
+            transform: translateZ(0);
+            min-height: 48px;
+            transition: background 0.1s;
+        }
+        .playlist-container li:active {
+            opacity: 0.7;
+        }
+        .playlist-container li.current-region {
+            background: #1f6d1f;
+            font-weight: bold;
+            border-left: 4px solid #ffaa00;
+        }
+        .playlist-container li.next-region {
+            background: #2c4f6e;
+            border-left: 4px solid #88ccff;
+        }
+        .playlist-container li.current-region.blink-end {
+            animation: blink-current-end 0.8s infinite;
+        }
+        @keyframes blink-current-end {
+            0% { background-color: #1f6d1f; }
+            50% { background-color: #cc5500; }
+            100% { background-color: #1f6d1f; }
+        }
+        .playlist-container li.broken {
+            opacity: 0.5;
+            background: #5a3a2a;
+            cursor: not-allowed;
+        }
+        .region-duration {
+            color: #aaa;
+            font-size: 0.8em;
+            margin-left: 6px;
+        }
+        .auto-advance {
+            font-size: 1.1em;
+            margin-left: 6px;
+            flex-shrink: 0;
+            display: inline-flex;
+            align-items: center;
+        }
+        .auto-advance svg {
+            width: 18px;
+            height: 18px;
+            fill: currentColor;
+            vertical-align: middle;
+        }
+        .global-icon {
+            width: 14px;
+            height: 14px;
+            display: inline-block;
+            vertical-align: middle;
+            margin-left: 2px;
+            color: #88ccff;
+        }
+        .auto-advance.on { color: #0f0; }
+        .auto-advance.off { color: #f66; }
+        
+        .playlist-header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 8px;
+            padding: 0 4px;
+        }
+        .playlist-header strong {
+            font-size: 14px;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+        }
+        .playlist-icon {
+            width: 16px;
+            height: 16px;
+            fill: currentColor;
+        }
+        .playlist-total {
+            font-size: 12px;
+            color: #aaa;
+        }
+
+        @media (max-width: 600px) {
+            body { padding: 4px; }
+            .top-bar {
+                padding: 6px 8px;
+                gap: 4px;
+                min-height: 38px;
+            }
+            .playlist-selector select {
+                font-size: 12px;
+                padding: 6px 8px;
+                min-height: 38px;
+            }
+            .transport-btn {
+                width: 44px;
+                height: 44px;
+                font-size: 18px;
+            }
+            .play-btn {
+                width: 80px;
+                height: 64px;
+                font-size: 28px;
+            }
+            .status-text {
+                font-size: 10px;
+                padding: 2px 6px;
+                min-width: 50px;
+            }
+            .playlist-container li {
+                font-size: 13px;
+                padding: 10px 10px;
+                min-height: 44px;
+            }
+            .time-display {
+                font-size: 13px;
+                min-width: 70px;
+            }
+            .script-toggle {
+                font-size: 16px;
+                padding: 6px 10px;
+                min-width: 38px;
+                min-height: 38px;
+            }
+            .status-bar {
+                margin-left: 2px;
+            }
+            .record-indicator {
+                width: 10px;
+                height: 10px;
+            }
+            .transport-panel {
+                padding: 8px 12px;
+            }
+            .progress-section {
+                padding: 6px 12px;
+            }
+        }
+
+        @media (max-width: 400px) {
+            .play-btn {
+                width: 60px;
+                height: 50px;
+                font-size: 22px;
+            }
+            .transport-btn {
+                width: 36px;
+                height: 36px;
+                font-size: 14px;
+            }
+            .playlist-container li {
+                font-size: 11px;
+                padding: 8px 8px;
+                min-height: 38px;
+            }
+            .time-display {
+                font-size: 11px;
+                min-width: 60px;
+            }
+            .script-toggle {
+                font-size: 14px;
+                padding: 4px 8px;
+                min-width: 34px;
+                min-height: 34px;
+            }
+            .status-text {
+                font-size: 9px;
+                padding: 2px 4px;
+                min-width: 40px;
+            }
+        }
+    </style>
+    <script src="main.js"></script>
+</head>
+<body>
+    <div class="top-bar">
+        <div class="playlist-selector">
+            <select id="playlist-select"></select>
+        </div>
+        <button id="script-toggle" class="script-toggle" title="Статус скрипта"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/></svg></button>
+        <div class="status-bar">
+            <div class="record-indicator" id="record-indicator"></div>
+            <span class="status-text" id="status-text"><svg viewBox="0 0 24 24"><path d="M6 6h12v12H6z"/></svg></span>
+        </div>
+    </div>
+
+    <div class="transport-panel">
+        <div class="player-controls">
+            <button id="prev-btn" class="transport-btn" onclick="sendCommand('PREV')" aria-label="Предыдущий">
+                <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/></svg>
+            </button>
+            <button id="play-btn" class="transport-btn play-btn" onclick="togglePlayStop()" aria-label="Воспроизвести / Стоп">
+                <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M8 5v14l11-7z"/></svg>
+            </button>
+            <button id="pause-btn" class="transport-btn" onclick="togglePauseResume()" aria-label="Пауза / Продолжить">
+                <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
+            </button>
+            <button id="stop-btn" class="transport-btn" onclick="sendCommand('STOP')" aria-label="Стоп">
+                <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M6 6h12v12H6z"/></svg>
+            </button>
+            <button id="next-btn" class="transport-btn" onclick="sendCommand('NEXT')" aria-label="Следующий">
+                <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/></svg>
+            </button>
+        </div>
+    </div>
+
+    <div class="progress-section">
+        <div class="progress-container">
+            <div class="progress-bar-bg">
+                <div class="progress-bar-fill" id="progress-bar-fill"></div>
+            </div>
+            <div class="time-display" id="current-time-display">0:00</div>
+        </div>
+    </div>
+
+    <div class="playlist-scroll">
+        <div class="playlist-container">
+            <div class="playlist-header">
+                <strong><svg class="playlist-icon" viewBox="0 0 24 24"><path d="M3 5h18v2H3zm0 6h18v2H3zm0 6h12v2H3z"/></svg> Плейлист</strong>
+                <span class="playlist-total" id="playlist-total">0:00</span>
+            </div>
+            <div id="playlist-view"></div>
+        </div>
+    </div>
+
+    <script>
+        // ============================================================
+        // УТИЛИТЫ
+        // ============================================================
+        var Utils = {
+            formatTime: function(sec) {
+                if (isNaN(sec) || sec < 0) return '0:00';
+                var m = Math.floor(sec / 60);
+                var s = Math.floor(sec % 60);
+                return m + ':' + (s < 10 ? '0' : '') + s;
+            },
+            escapeHtml: function(s) {
+                var map = { '&': '&amp;', '<': '&lt;', '>': '&gt;' };
+                return String(s).replace(/[&<>]/g, function(m) { return map[m]; });
+            },
+            getRegionDuration: function(region) {
+                return region ? region.end - region.start : 0;
+            },
+            getPlaylistTotalDuration: function(pl) {
+                if (!pl || !pl.items) return 0;
+                var total = 0;
+                for (var i = 0; i < pl.items.length; i++) {
+                    var region = regionsMap.get(pl.items[i].regionId);
+                    if (region) total += region.end - region.start;
+                }
+                return total;
+            }
+        };
+
+        // ============================================================
+        // ГЛОБАЛЬНЫЕ ПЕРЕМЕННЫЕ
+        // ============================================================
+        var regionsMap = new Map();
+        var MAX_REGIONS_CACHE = 500;
+        var playlists = [];
+        var currentPlaylistId = null;
+        var currentRegionId = 0;
+        var statusUpdateInterval = null;
+        var rpl_run = false;
+        var rpl_run_initialized = false;
+        var currentPlaystate = 0;
+        var isRecording = false;
+        var lastBatchRequest = 0;
+        var BATCH_INTERVAL = 300;
+        var isInitialized = false;
+
+        // ============================================================
+        // ИНИЦИАЛИЗАЦИЯ
+        // ============================================================
+        window.onload = function() {
+            if (isInitialized) return;
+            isInitialized = true;
+            
+            console.log('🎵 Запуск плеера v2.5 (единая логика в Lua)');
+            wwr_start();
+            initUI();
+            loadRegions();
+            loadAllPlaylists();
+            statusUpdateInterval = setInterval(requestPlaybackStatus, 300);
+            wwr_req("GET/EXTSTATE/REGIONPLAYLISTS/rpl_run");
+            document.addEventListener('keydown', handleKeyDown);
+        };
+
+        // ============================================================
+        // UI
+        // ============================================================
+        function initUI() {
+            var scriptToggle = document.getElementById('script-toggle');
+            if (scriptToggle) scriptToggle.addEventListener('click', toggleScript);
+
+            var playlistSelect = document.getElementById('playlist-select');
+            if (playlistSelect) {
+                playlistSelect.addEventListener('change', function(e) {
+                    var id = parseInt(this.value);
+                    if (!isNaN(id) && id !== currentPlaylistId) {
+                        sendCommand('SELECT_PLAYLIST', id);
+                    }
+                });
+            }
+        }
+
+        // ============================================================
+        // ЗАГРУЗКА ДАННЫХ
+        // ============================================================
+        function loadRegions() {
+            wwr_req("REGION");
+        }
+
+        function loadAllPlaylists() {
+            wwr_req("GET/PROJEXTSTATE/REGIONPLAYLISTS/PLAYLIST_COUNT");
+        }
+
+        // ============================================================
+        // ОБРАБОТКА ОТВЕТОВ
+        // ============================================================
+        window.wwr_onreply = function(results) {
+            var lines = results.split('\n');
+            for (var li = 0; li < lines.length; li++) {
+                var line = lines[li];
+                if (!line.trim()) continue;
+                var parts = line.split('\t');
+                var cmd = parts[0];
+
+                if (cmd === 'REGION') {
+                    if (parts.length >= 6) {
+                        var id = parseInt(parts[2]);
+                        if (regionsMap.size >= MAX_REGIONS_CACHE) {
+                            var keys = Array.from(regionsMap.keys());
+                            for (var k = 0; k < Math.min(keys.length / 2, 100); k++) {
+                                regionsMap.delete(keys[k]);
+                            }
+                        }
+                        regionsMap.set(id, {
+                            id: id,
+                            name: parts[1],
+                            start: parseFloat(parts[3]),
+                            end: parseFloat(parts[4]),
+                            color: parseInt(parts[5])
+                        });
+                    }
+                } else if (cmd === 'REGION_LIST_END') {
+                    validateAllPlaylistItems();
+                    ensureAllPlaylist();
+                } else if (cmd === 'PROJEXTSTATE') {
+                    var sect = parts[1];
+                    var key = parts[2];
+                    var val = decodeURIComponent(parts[3] || '');
+
+                    if (sect === 'REGIONPLAYLISTS') {
+                        if (key === 'PLAYLIST_COUNT') {
+                            var count = Math.min(parseInt(val) || 0, 50);
+                            playlists = [];
+                            for (var i = 1; i <= count; i++) {
+                                wwr_req('GET/PROJEXTSTATE/REGIONPLAYLISTS/PLAYLIST_' + i);
+                            }
+                        } else if (key.indexOf('PLAYLIST_') === 0) {
+                            var num = parseInt(key.slice(9));
+                            var parsed = parsePlaylistString(val);
+                            playlists[num - 1] = { id: num, name: parsed.name, items: parsed.items };
+                            if (playlists.length > 0 && playlists.every(function(p) { return p; })) {
+                                validateAllPlaylistItems();
+                                updatePlaylistSelect();
+                                renderPlayerView();
+                                ensureAllPlaylist();
+                                wwr_req('GET/PROJEXTSTATE/REGIONPLAYLISTS/CURRENT_PLAYLIST_ID');
+                            }
+                        } else if (key === 'CURRENT_PLAYLIST_ID') {
+                            var sid = parseInt(val);
+                            if (sid && playlists[sid - 1]) {
+                                if (currentPlaylistId !== sid) {
+                                    currentPlaylistId = sid;
+                                    updatePlaylistSelect();
+                                    renderPlayerView();
+                                    updatePlayerInfo();
+                                    updateTransportButtons();
+                                }
+                            } else if (playlists.length && playlists[0]) {
+                                if (currentPlaylistId !== playlists[0].id) {
+                                    currentPlaylistId = playlists[0].id;
+                                    updatePlaylistSelect();
+                                    renderPlayerView();
+                                    updatePlayerInfo();
+                                }
+                            }
+                        }
+                    }
+                } else if (cmd === 'EXTSTATE') {
+                    var sect = parts[1];
+                    var key = parts[2];
+                    var val = parts[3];
+
+                    if (sect === 'REGIONPLAYLISTS') {
+                        if (key === 'CURRENT_REGION_ID') {
+                            var newId = parseInt(val) || 0;
+                            if (currentRegionId !== newId) {
+                                currentRegionId = newId;
+                                window.currentRegionId = newId;
+                                updatePlayerInfo();
+                                renderPlayerView();
+                                updateTransportButtons();
+                            }
+                        } else if (key === 'CURRENT_PLAYLIST_ID') {
+                            var id = parseInt(val);
+                            if (id && playlists[id - 1]) {
+                                if (currentPlaylistId !== id) {
+                                    currentPlaylistId = id;
+                                    updatePlaylistSelect();
+                                    renderPlayerView();
+                                    updatePlayerInfo();
+                                    updateTransportButtons();
+                                }
+                            }
+                        } else if (key === 'rpl_run') {
+                            rpl_run = val === '1';
+                            rpl_run_initialized = true;
+                            updateScriptButton();
+                            if (!rpl_run) {
+                                wwr_req('SET/EXTSTATE/REGIONPLAYLISTS/rpl_run/1');
+                            }
+                        } else if (key === 'FORCE_REFRESH') {
+                            if (val === '1') {
+                                regionsMap.clear();
+                                wwr_req("REGION");
+                                wwr_req("TRANSPORT");
+                                wwr_req("SET/EXTSTATE/REGIONPLAYLISTS/FORCE_REFRESH/0");
+                            }
+                        } else if (key === 'PLAYLISTS_CHANGED') {
+                            if (val === '1') {
+                                loadAllPlaylists();
+                                wwr_req("SET/EXTSTATE/REGIONPLAYLISTS/PLAYLISTS_CHANGED/0");
+                            }
+                        }
+                    }
+                } else if (cmd === 'TRANSPORT') {
+                    if (parts.length >= 3) {
+                        window.lastPosition = parseFloat(parts[2]);
+                        var newState = parseInt(parts[1]);
+                        if (newState === 5) {
+                            isRecording = true;
+                            currentPlaystate = 1;
+                        } else if (newState === 6) {
+                            isRecording = true;
+                            currentPlaystate = 2;
+                        } else {
+                            isRecording = false;
+                            currentPlaystate = newState;
+                        }
+                        updatePlayerInfo();
+                        updateTransportButtons();
+                        updateStatusDisplay();
+                    }
+                }
+            }
+        };
+
+        // ============================================================
+        // ФУНКЦИИ UI
+        // ============================================================
+        function updateStatusDisplay() {
+            var statusText = document.getElementById('status-text');
+            var recordIndicator = document.getElementById('record-indicator');
+            if (!statusText) return;
+
+            if (isRecording) {
+                statusText.innerHTML = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/></svg><span style="font-size:9px;margin-left:2px;">REC</span>';
+                statusText.className = 'status-text recording';
+                if (recordIndicator) recordIndicator.classList.add('active');
+            } else if (currentPlaystate === 1) {
+                statusText.innerHTML = '<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>';
+                statusText.className = 'status-text playing';
+                if (recordIndicator) recordIndicator.classList.remove('active');
+            } else if (currentPlaystate === 2) {
+                statusText.innerHTML = '<svg viewBox="0 0 24 24"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>';
+                statusText.className = 'status-text paused';
+                if (recordIndicator) recordIndicator.classList.remove('active');
+            } else {
+                statusText.innerHTML = '<svg viewBox="0 0 24 24"><path d="M6 6h12v12H6z"/></svg>';
+                statusText.className = 'status-text stopped';
+                if (recordIndicator) recordIndicator.classList.remove('active');
+            }
+        }
+
+        function updateTransportButtons() {
+            var prevBtn = document.getElementById('prev-btn');
+            var nextBtn = document.getElementById('next-btn');
+            var playBtn = document.getElementById('play-btn');
+            var pauseBtn = document.getElementById('pause-btn');
+            var stopBtn = document.getElementById('stop-btn');
+            if (!playBtn) return;
+
+            playBtn.classList.remove('blink-green', 'blink-yellow', 'blink-red', 'blink-record');
+            pauseBtn.classList.remove('blink-green', 'blink-yellow', 'blink-red', 'blink-record');
+            stopBtn.classList.remove('blink-green', 'blink-yellow', 'blink-red', 'blink-record');
+
+            if (isRecording) {
+                playBtn.classList.add('blink-record');
+                pauseBtn.classList.add('blink-record');
+                stopBtn.classList.add('blink-record');
+            } else if (currentPlaystate === 1) {
+                playBtn.classList.add('blink-green');
+            } else if (currentPlaystate === 2) {
+                pauseBtn.classList.add('blink-yellow');
+            } else {
+                stopBtn.classList.add('blink-red');
+            }
+
+            if (!currentPlaylistId) {
+                prevBtn.disabled = true;
+                nextBtn.disabled = true;
+                return;
+            }
+            var pl = playlists.find(function(p) { return p.id === currentPlaylistId; });
+            if (pl) {
+                var idx = -1;
+                for (var i = 0; i < pl.items.length; i++) {
+                    if (pl.items[i].regionId === currentRegionId) {
+                        idx = i;
+                        break;
+                    }
+                }
+                prevBtn.disabled = (idx <= 0);
+                nextBtn.disabled = (idx >= pl.items.length - 1);
+            } else {
+                prevBtn.disabled = true;
+                nextBtn.disabled = true;
+            }
+        }
+
+        var progressAnimationId = null;
+
+        function updatePlayerInfo() {
+            if (progressAnimationId) {
+                cancelAnimationFrame(progressAnimationId);
+                progressAnimationId = null;
+            }
+            progressAnimationId = requestAnimationFrame(function() {
+                var progressFill = document.getElementById('progress-bar-fill');
+                var timeDisplay = document.getElementById('current-time-display');
+                var totalSpan = document.getElementById('playlist-total');
+                if (!progressFill) return;
+
+                if (!currentPlaylistId || !currentRegionId) {
+                    progressFill.style.width = '0%';
+                    if (timeDisplay) timeDisplay.textContent = '0:00';
+                    return;
+                }
+
+                var pl = playlists.find(function(p) { return p.id === currentPlaylistId; });
+                if (!pl) return;
+
+                var region = regionsMap.get(currentRegionId);
+                if (!region) return;
+
+                var totalDur = Utils.getPlaylistTotalDuration(pl);
+                if (totalSpan) totalSpan.textContent = Utils.formatTime(totalDur);
+
+                var percent = 0;
+                var currentPosSec = 0;
+                if ((currentPlaystate === 1 || isRecording) && window.lastPosition !== undefined) {
+                    var pos = window.lastPosition;
+                    if (pos >= region.start && pos <= region.end) {
+                        percent = ((pos - region.start) / (region.end - region.start)) * 100;
+                        currentPosSec = pos - region.start;
+                    } else if (pos < region.start) {
+                        percent = 0;
+                        currentPosSec = 0;
+                    } else {
+                        percent = 100;
+                        currentPosSec = region.end - region.start;
+                    }
+                }
+
+                progressFill.style.width = Math.min(100, Math.max(0, percent)) + '%';
+                if (timeDisplay) {
+                    timeDisplay.textContent = Utils.formatTime(currentPosSec) + ' / ' + Utils.formatTime(region.end - region.start);
+                }
+
+                updatePlaylistHighlights();
+                updateStatusDisplay();
+                progressAnimationId = null;
+            });
+        }
+
+        function updatePlaylistHighlights() {
+            var container = document.getElementById('playlist-view');
+            if (!container || !currentPlaylistId) return;
+
+            var items = container.querySelectorAll('li.playlist-element');
+            for (var i = 0; i < items.length; i++) {
+                items[i].classList.remove('current-region', 'next-region', 'blink-end');
+            }
+
+            if (!currentRegionId) return;
+
+            var pl = playlists.find(function(p) { return p.id === currentPlaylistId; });
+            if (!pl) return;
+
+            var currentIdx = -1;
+            for (var j = 0; j < pl.items.length; j++) {
+                if (pl.items[j].regionId === currentRegionId) {
+                    currentIdx = j;
+                    break;
+                }
+            }
+            if (currentIdx === -1) return;
+
+            var currentLi = container.querySelector('li.playlist-element[data-region-id="' + currentRegionId + '"]');
+            if (currentLi) {
+                currentLi.classList.add('current-region');
+                if ((currentPlaystate === 1 || isRecording) && window.lastPosition !== undefined) {
+                    var region = regionsMap.get(currentRegionId);
+                    if (region) {
+                        var remaining = region.end - window.lastPosition;
+                        if (remaining <= 5.0 && remaining > 0) {
+                            currentLi.classList.add('blink-end');
+                        }
+                    }
+                }
+            }
+
+            if ((currentPlaystate === 1 || isRecording) && currentIdx + 1 < pl.items.length && !pl.items[currentIdx + 1]._broken) {
+                var nextId = pl.items[currentIdx + 1].regionId;
+                var nextLi = container.querySelector('li.playlist-element[data-region-id="' + nextId + '"]');
+                if (nextLi) {
+                    nextLi.classList.add('next-region');
+                    nextLi.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+                }
+            }
+        }
+
+        // ============================================================
+        // РЕНДЕР ПЛЕЙЛИСТА
+        // ============================================================
+        function renderPlayerView() {
+            var container = document.getElementById('playlist-view');
+            if (!container) return;
+
+            if (!currentPlaylistId) {
+                container.innerHTML = '<p style="text-align:center;padding:20px;color:#888;">Нет плейлиста</p>';
+                return;
+            }
+
+            var pl = playlists.find(function(p) { return p.id === currentPlaylistId; });
+            if (!pl || !pl.items || pl.items.length === 0) {
+                container.innerHTML = '<p style="text-align:center;padding:20px;color:#888;">Нет элементов</p>';
+                return;
+            }
+
+            var isAllPlaylist = pl.name === "ALL";
+            var html = '<ul>';
+            
+            for (var i = 0; i < pl.items.length; i++) {
+                var item = pl.items[i];
+                var region = regionsMap.get(item.regionId);
+                var name = region ? region.name : 'ID ' + item.regionId;
+                var dur = region ? Utils.formatTime(region.end - region.start) : '??';
+                var modeIcon = item.autoPlay
+                    ? '<svg viewBox="0 0 24 24"><path d="M3 6l8.5 6L3 18V6zm9.5 0l8.5 6-8.5 6V6z"/></svg>'
+                    : '<svg viewBox="0 0 24 24"><path d="M6 6h12v12H6z"/></svg>';
+                var allLabel = isAllPlaylist
+                    ? ' <svg class="global-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2"/><line x1="2" y1="12" x2="22" y2="12" stroke="currentColor" stroke-width="2"/><ellipse cx="12" cy="12" rx="5" ry="10" fill="none" stroke="currentColor" stroke-width="2"/></svg>'
+                    : '';
+                var isBroken = item._broken || false;
+                var brokenClass = isBroken ? ' broken' : '';
+                
+                html += '<li class="playlist-element' + brokenClass + '" data-region-id="' + item.regionId + '">';
+                html += '<span>' + Utils.escapeHtml(name) + allLabel + ' <span class="region-duration">[' + dur + ']</span></span>';
+                html += '<span class="auto-advance ' + (item.autoPlay ? 'on' : 'off') + '">' + modeIcon + '</span>';
+                html += '</li>';
+            }
+            
+            html += '</ul>';
+            container.innerHTML = html;
+            
+            // Привязываем события к элементам
+            var lis = container.querySelectorAll('li.playlist-element');
+            for (var i = 0; i < lis.length; i++) {
+                (function(el) {
+                    var regionId = parseInt(el.getAttribute('data-region-id'));
+                    el.addEventListener('click', function() {
+                        onPlaylistItemClick(currentPlaylistId, regionId);
+                    });
+                })(lis[i]);
+            }
+            
+            updatePlaylistHighlights();
+        }
+
+        function updatePlaylistSelect() {
+            var sel = document.getElementById('playlist-select');
+            if (!sel) return;
+            
+            var html = '';
+            var selectedId = currentPlaylistId;
+            
+            for (var i = 0; i < playlists.length; i++) {
+                var pl = playlists[i];
+                if (!pl) continue;
+                var selected = pl.id === selectedId ? 'selected' : '';
+                var label = pl.name === "ALL" ? pl.name + ' [Global]' : pl.name;
+                html += '<option value="' + pl.id + '" ' + selected + '>' + Utils.escapeHtml(label) + '</option>';
+            }
+            
+            if (sel.innerHTML !== html) {
+                sel.innerHTML = html;
+            }
+            if (selectedId) sel.value = selectedId;
+        }
+
+        // ============================================================
+        // ЛОГИКА ПРИЛОЖЕНИЯ - ИСПРАВЛЕНА!
+        // ============================================================
+        
+        function onPlaylistItemClick(plId, regionId) {
+            var pl = playlists.find(function(p) { return p.id === plId; });
+            if (!pl) return;
+            
+            // Проверяем, что регион существует и не битый
+            var item = null;
+            var idx = -1;
+            for (var i = 0; i < pl.items.length; i++) {
+                if (pl.items[i].regionId === regionId) {
+                    item = pl.items[i];
+                    idx = i;
+                    break;
+                }
+            }
+            if (!item || item._broken) return;
+
+            // Вся логика клика (активация / пауза / воспроизведение / переход)
+            // — единый источник истины в Lua send_cmd("JUMP_TO").
+            console.log('🎯 JUMP_TO регион ' + regionId);
+            wwr_req('SET/EXTSTATE/REGIONPLAYLISTS/JUMP_TO/' + regionId);
+        }
+
+        function sendCommand(command, param) {
+            if (!currentPlaylistId && command !== 'STOP' && command !== 'PAUSE') {
+                return;
+            }
+            
+            if (command === 'SELECT_PLAYLIST') {
+                var pl = playlists.find(function(p) { return p.id === parseInt(param); });
+                if (pl) {
+                    // Локальный сброс региона; всё остальное (стоп, активация первого
+                    // региона, обновление CURRENT_REGION_ID) делает Lua в send_cmd("SELECT").
+                    currentPlaylistId = pl.id;
+                    currentRegionId = 0;
+                    var sel = document.getElementById('playlist-select');
+                    if (sel) sel.value = pl.id;
+                    renderPlayerView();
+                    updatePlayerInfo();
+                    wwr_req('SET/EXTSTATE/REGIONPLAYLISTS/SELECT_PLAYLIST/' + pl.id);
+                }
+                return;
+            }
+
+            if (command === 'PLAY') {
+                // Вся логика PLAY (активация первого без воспроизведения / запуск
+                // воспроизведения выбранного региона) — единый источник истины в Lua.
+                wwr_req('SET/EXTSTATE/REGIONPLAYLISTS/PLAY/1');
+                return;
+            }
+            
+            switch (command) {
+                case 'PAUSE': wwr_req("SET/EXTSTATE/REGIONPLAYLISTS/PAUSE/1"); break;
+                case 'STOP': wwr_req("SET/EXTSTATE/REGIONPLAYLISTS/STOP/1"); break;
+                case 'PREV': wwr_req("SET/EXTSTATE/REGIONPLAYLISTS/PREV/1"); break;
+                case 'NEXT': wwr_req("SET/EXTSTATE/REGIONPLAYLISTS/NEXT/1"); break;
+                case 'JUMP_TO': wwr_req('SET/EXTSTATE/REGIONPLAYLISTS/JUMP_TO/' + param); break;
+            }
+        }
+
+        function togglePlayStop() {
+            if (currentPlaystate === 1 || isRecording) sendCommand('STOP');
+            else sendCommand('PLAY');
+        }
+
+        function togglePauseResume() {
+            if (currentPlaystate === 1 || isRecording) sendCommand('PAUSE');
+            else sendCommand('PLAY');
+        }
+
+        // ============================================================
+        // ПАРСИНГ ПЛЕЙЛИСТОВ
+        // ============================================================
+        function parsePlaylistString(str) {
+            var c = str.indexOf(',');
+            if (c === -1) return { name: str, items: [] };
+            var name = str.slice(0, c);
+            var itemsPart = str.slice(c + 1);
+            var items = [];
+            if (itemsPart) {
+                var tokens = itemsPart.split(',');
+                for (var i = 0; i < tokens.length; i++) {
+                    var parts = tokens[i].split('|');
+                    var rid = parseInt(parts[0]);
+                    if (rid) {
+                        items.push({
+                            regionId: rid,
+                            autoPlay: parts[1] === '1',
+                            _broken: false
+                        });
+                    }
+                }
+            }
+            return { name: name, items: items };
+        }
+
+        function validateAllPlaylistItems() {
+            var regionIds = new Set(regionsMap.keys());
+            for (var i = 0; i < playlists.length; i++) {
+                var pl = playlists[i];
+                if (!pl) continue;
+                for (var j = 0; j < pl.items.length; j++) {
+                    var broken = !regionIds.has(pl.items[j].regionId);
+                    if (pl.items[j]._broken !== broken) {
+                        pl.items[j]._broken = broken;
+                    }
+                }
+            }
+        }
+
+        function ensureAllPlaylist() {
+            if (regionsMap.size === 0) return;
+
+            var allPl = null;
+            for (var i = 0; i < playlists.length; i++) {
+                if (playlists[i] && playlists[i].name === "ALL") {
+                    allPl = playlists[i];
+                    break;
+                }
+            }
+            
+            if (!allPl) {
+                var newId = playlists.length + 1;
+                allPl = { id: newId, name: "ALL", items: [] };
+                playlists.push(allPl);
+                updatePlaylistSelect();
+                if (!currentPlaylistId) {
+                    currentPlaylistId = allPl.id;
+                    var sel = document.getElementById('playlist-select');
+                    if (sel) sel.value = allPl.id;
+                }
+            }
+
+            var existingIds = {};
+            for (var i = 0; i < allPl.items.length; i++) {
+                existingIds[allPl.items[i].regionId] = true;
+            }
+            
+            var added = 0;
+            var iter = regionsMap.values();
+            for (var it = iter.next(); !it.done; it = iter.next()) {
+                var region = it.value;
+                if (!existingIds[region.id]) {
+                    allPl.items.push({
+                        regionId: region.id,
+                        autoPlay: false,
+                        _broken: false
+                    });
+                    added++;
+                }
+            }
+            
+            if (added > 0) {
+                renderPlayerView();
+                updatePlayerInfo();
+            }
+        }
+
+        // ============================================================
+        // ЗАПРОС СТАТУСА
+        // ============================================================
+        function requestPlaybackStatus() {
+            var now = Date.now();
+            if (now - lastBatchRequest < BATCH_INTERVAL) return;
+            lastBatchRequest = now;
+            
+            wwr_req("GET/EXTSTATE/REGIONPLAYLISTS/CURRENT_REGION_ID");
+            wwr_req("GET/EXTSTATE/REGIONPLAYLISTS/CURRENT_PLAYLIST_ID");
+            wwr_req("GET/EXTSTATE/REGIONPLAYLISTS/rpl_run");
+            wwr_req("GET/EXTSTATE/REGIONPLAYLISTS/PLAYLISTS_CHANGED");
+            wwr_req("GET/EXTSTATE/REGIONPLAYLISTS/FORCE_REFRESH");
+            wwr_req("TRANSPORT");
+        }
+
+        function handleKeyDown(e) {
+            if (e.code === 'Space') {
+                e.preventDefault();
+                togglePlayStop();
+            } else if (e.key === 'Enter') {
+                e.preventDefault();
+                togglePauseResume();
+            }
+        }
+
+        // ============================================================
+        // СКРИПТ-ПЕРЕКЛЮЧАТЕЛЬ
+        // ============================================================
+        function toggleScript() {
+            var SCRIPT_ACTION_ID = "_RS022e353626065a37f2570d08ceea1dba3499a393";
+            if (!rpl_run_initialized) {
+                wwr_req(SCRIPT_ACTION_ID);
+                setTimeout(function() {
+                    wwr_req("GET/EXTSTATE/REGIONPLAYLISTS/rpl_run");
+                }, 500);
+                return;
+            }
+            var newState = rpl_run ? 0 : 1;
+            wwr_req('SET/EXTSTATE/REGIONPLAYLISTS/rpl_run/' + newState);
+            rpl_run = !rpl_run;
+            updateScriptButton();
+        }
+
+        function updateScriptButton() {
+            var btn = document.getElementById('script-toggle');
+            if (!btn) return;
+            if (rpl_run) {
+                btn.innerHTML = '<svg viewBox="0 0 24 24"><path d="M17 3l-4 4h3v6h-6v3l4 4 4-4h-3V7h3z"/><path d="M7 5v14l-4-7z" transform="scale(-1,1) translate(-24,0)"/></svg>';
+                btn.classList.add('on');
+                btn.classList.remove('off');
+            } else {
+                btn.innerHTML = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/></svg>';
+                btn.classList.add('off');
+                btn.classList.remove('on');
+            }
+        }
+
+        // Инициализация глобальной переменной для совместимости
+        window.currentRegionId = currentRegionId;
+
+        console.log('✅ Region Playlist Player v2.5 loaded (единая логика в Lua)');
+    </script>
+</body>
+</html>
