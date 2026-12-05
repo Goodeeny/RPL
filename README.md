@@ -37,7 +37,7 @@
 
 - **REAPER** 6.79 или новее.
 - **[ReaImGui](https://github.com/cfillion/reaimgui)** — GUI-библиотека (устанавливается через ReaPack).
-- **(Для веб-пульта) Встроенный HTTP-интерфейс REAPER** — направляется в `Preferences → Control/OSC/web` → **Web browser interface**. Слушает порт (по умолчанию `8088`) и раздаёт файлы из папки `<REAPER resource path>/reaper_www_root/`.
+- **(Для веб-пульта) Встроенный HTTP-интерфейс REAPER** — направляется в `Preferences → Control/OSC/web` → **Web browser interface**. Слушает порт (обычно `8080`) и раздаёт файлы из папки `<REAPER resource path>/reaper_www_root/`.
 
 > Минимально достаточно только `RPL2.5.lua` + ReaImGui — плеер работает в окне REAPER.
 > Веб-пульт (`RPL2.5.html`) нужен дополнительно, если хотите управлять с другого устройства.
@@ -85,7 +85,7 @@
 
 > Пропустите этот шаг, если веб-пульт не нужен.
 
-1. В REAPER: **`Preferences → Control/OSC/web`** → включите **Web browser interface** (HTTP), если ещё не включён. Запомните **порт** (обычно `8088`).
+1. В REAPER: **`Preferences → Control/OSC/web`** → включите **Web browser interface** (HTTP), если ещё не включён. Запомните **порт** (обычно `8080`).
 2. Скопируйте `RPL2.5.html` в папку `<REAPER resource path>/reaper_www_root/`.
 
 ---
