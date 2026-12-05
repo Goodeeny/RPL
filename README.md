@@ -51,8 +51,8 @@
 
 ```mermaid
 sequenceDiagram
-    participant W as WebRC (webrc.html)
-    participant R as REAPER (PlaylistController.lua)
+    participant W as WebRC (RPL2.5.html)
+    participant R as REAPER (RPL2.5.lua)
     W->>R: SET/EXTSTATE REGIONPLAYLISTS/* (PLAY, STOP, JUMP_TO, SELECT_PLAYLIST…)
     R->>R: process_web_commands() каждый кадр
     R->>R: send_cmd(...) — единая логика

@@ -12,3 +12,6 @@ RPL2.4.*
 Thumbs.db
 .idea/
 .vscode/
+
+# Локальный архив (не публикуется)
+_archive/

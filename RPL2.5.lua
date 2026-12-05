@@ -1,6 +1,6 @@
 --[[
     Playlist Controller v2.5 - Единый источник истины для логики кликов
-    GUI и WebRC (RPL2.1.html) делегируют всю логику в send_cmd().
+    GUI и WebRC (RPL2.5.html) делегируют всю логику в send_cmd().
 ]]
 
 if not reaper.ImGui_CreateContext then
