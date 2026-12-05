@@ -12,7 +12,7 @@
 - [Требования](#требования)
 - [Куда положить файлы](#куда-положить-файлы)
 - [Установка ReaImGui](#1-установка-reaimgui)
-- [Веб-интерфейс и main.js](#2-веб-интерфейс-и-mainjs)
+- [Веб-пульт](#2-веб-пульт)
 - [Установка скрипта в REAPER](#3-установка-скрипта-в-reaper)
 - [Запуск](#4-запуск)
 - [Первичная настройка проекта](#5-первичная-настройка-проекта)
@@ -29,10 +29,7 @@
 |---|---|---|
 | `RPL2.5.lua` | Скрипт REAPER (ReaImGui). Логика плеера, GUI, автопереход. | Папка `Scripts` в ресурсах REAPER |
 | `RPL2.5.html` | Веб-пульт. Открывается в браузере через встроенный веб-интерфейс REAPER. | Папка `reaper_www_root` в ресурсах REAPER |
-| `main.js` | **Веб-мост REAPER** (`wwr_start`, `wwr_req`, `wwr_onreply`). **НЕ входит в этот репозиторий** — его надо скопировать из установки REAPER. | Папка `reaper_www_root` в ресурсах REAPER |
 | `README.md`, `CHANGELOG.md`, `ANALYSIS.md`, `LICENSE` | Документация. | — |
-
-> ⚠️ `RPL2.5.html` **требует `main.js`** — в его `<head>` есть `<script src="main.js"></script>`. Без `main.js` страница откроется, но команды до REAPER доходить не будут.
 
 ---
 
@@ -62,12 +59,11 @@
 
 ### 2. Веб-пульт → папка `reaper_www_root` в ресурсах REAPER
 
-Веб-интерфейс REAPER раздаёт файлы из папки `<REAPER resource path>/reaper_www_root/`. Положите туда и сам `RPL2.5.html`, и необходимый мост `main.js`:
+Веб-интерфейс REAPER раздаёт файлы из папки `<REAPER resource path>/reaper_www_root/`. Положите туда `RPL2.5.html`:
 
 ```
 <REAPER resource path>/reaper_www_root/
-├── main.js          ← скопируйте из установки REAPER (см. раздел 2)
-└── RPL2.5.html      ← отсюда
+└── RPL2.5.html
 ```
 
 Обращаться к странице: `http://<IP-REAPER>:<порт>/RPL2.5.html` (порт — из настроек Web browser interface).
@@ -85,20 +81,12 @@
 
 ---
 
-## 2. Веб-интерфейс и main.js
+## 2. Веб-пульт
 
 > Пропустите этот шаг, если веб-пульт не нужен.
 
-1. В REAPER: **`Preferences → Control/OSC/web`** → подтвердите, что включён **Web browser interface** (HTTP). Запомните **порт** (обычно `8088`).
-2. Скопируйте файл **`main.js`** из установки REAPER в папку раздачи веб-страниц:
-   - откуда взять: `<папка установки REAPER>/Plugins/reaper_www_root/main.js`
-   - куда положить: `<REAPER resource path>/reaper_www_root/main.js`
-   - на Linux/macOS установка обычно лежит в `/opt/REAPER` или `~/reaper_linux_*/REAPER`; путь установки виден в `Help → About REAPER`.
-3. Скопируйте `RPL2.5.html` в ту же папку `<REAPER resource path>/reaper_www_root/`.
-
-> `main.js` — это штатный веб-мост REAPER (реализует `GET/EXTSTATE`, `SET/EXTSTATE`, `TRANSPORT`, `REGION` и т.д.). Копируется как есть, править его не нужно.
-
-Проверка: откройте `http://127.0.0.1:<порт>/main.js` в браузере — должен отдаваться текст скрипта (а не 404).
+1. В REAPER: **`Preferences → Control/OSC/web`** → включите **Web browser interface** (HTTP), если ещё не включён. Запомните **порт** (обычно `8088`).
+2. Скопируйте `RPL2.5.html` в папку `<REAPER resource path>/reaper_www_root/`.
 
 ---
 
@@ -183,10 +171,10 @@ sequenceDiagram
 |---|---|
 | `ERROR: Install ReaImGui via ReaPack` | ReaImGui не установлен. Выполните раздел [1](#1-установка-reaimgui). |
 | Окно не появляется | Проверьте, что скрипт запущен в списке действий REAPER и ReaImGui синхронизирован в ReaPack. |
-| Веб-пульт открывается, но кнопки не работают | Нет `main.js` рядом с `RPL2.5.html`, или не включён Web browser interface. См. раздел [2](#2-веб-интерфейс-и-mainjs). |
+| Веб-пульт открывается, но кнопки не работают | Не включён Web browser interface в `Preferences → Control/OSC/web`. |
 | Веб-пульт не открывается | Неверный IP/порт; устройство не в той сети; не включён Web browser interface. |
 | Плейлисты пропали | Плейлисты хранятся в проекте. Убедитесь, что проект сохранён; новичкам — нажмите `S` на вкладке Editor. |
-| Прогресс/статус в вебе не обновляются | Ответ `TRANSPORT` должен отдавать штатный `main.js` (встроенный веб-интерфейс REAPER). |
+| Прогресс/статус в вебе не обновляются | Проверьте, что Web browser interface запущен и отвечает на `TRANSPORT`. |
 
 ---
 
@@ -195,7 +183,7 @@ sequenceDiagram
 | Область | Ограничение |
 |---|---|
 | Сенсорный экран (Linux) | В X11/Wayland касания плохо транслируются в ImGui: тап может требовать двух касаний, свайп не прокручивает список. Это ограничение бэкенда REAPER/ImGui, а не скрипта. |
-| `TRANSPORT`-ответ | Веб шлёт `wwr_req("TRANSPORT")`; штатный `main.js` отвечает `TRANSPORT \t playstate \t position_seconds …`. |
+| `TRANSPORT`-ответ | Для прогресс-бара нужен ответ на `wwr_req("TRANSPORT")` — его отдаёт встроенный веб-интерфейс REAPER. |
 | Лимиты | Lua: до 200 регионов в кэше; HTML: до 500 регионов, до 50 плейлистов. |
 | Версия ReaImGui | Репозиторий ReaImGui архивирован; проект использует стабильный API и продолжает работать. |
 
@@ -208,7 +196,7 @@ sequenceDiagram
 ```
 .
 ├── RPL2.5.lua      # REAPER-скрипт (ReaImGui)
-├── RPL2.5.html     # веб-пульт (требует main.js)
+├── RPL2.5.html     # веб-пульт
 ├── ANALYSIS.md     # архитектура и чек-лист
 ├── CHANGELOG.md    # история версий
 ├── README.md
